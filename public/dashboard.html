@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Biblioteca</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: #f5e6c8;
+    margin: 0;
+    padding: 20px;
+}
+
+h1 {
+    text-align: center;
+    color: #5a3e2b;
+}
+
+form {
+    background: #fff8e7;
+    padding: 15px;
+    margin-bottom: 20px;
+    border-radius: 10px;
+}
+
+input {
+    padding: 8px;
+    margin: 5px;
+}
+
+button {
+    background: #8b5e3c;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    cursor: pointer;
+    border-radius: 5px;
+}
+
+button:hover {
+    opacity: 0.9;
+}
+
+.delete-btn {
+    background: #c0392b;
+}
+
+.delete-btn:hover {
+    background: #e74c3c;
+}
+
+.book {
+    background: white;
+    margin: 10px 0;
+    padding: 10px;
+    border-left: 5px solid #8b5e3c;
+    border-radius: 5px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>📚 Biblioteca</h1>
+
+<!-- FORMULARIO -->
+<form id="formLibro" action="/books" method="POST">
+    <input name="title" id="title" placeholder="Título" required>
+    <input name="author" id="author" placeholder="Autor" required>
+    <input name="year" id="year" placeholder="Año">
+    <button id="btn">Agregar libro</button>
+</form>
+
+<h2>Lista de libros</h2>
+<div id="books"></div>
+
+<script>
+let editando = false;
+let idEditar = null;
+
+function cargarLibros() {
+    fetch('/books')
+    .then(res => res.json())
+    .then(data => {
+        const container = document.getElementById('books');
+        container.innerHTML = '';
+
+        data.forEach(book => {
+            container.innerHTML += `
+                <div class="book">
+                    <b>${book.titulo}</b><br>
+                    ${book.autor} (${book.año})
+                    <br><br>
+                    <button onclick="editar(${book.id}, '${book.titulo}', '${book.autor}', '${book.año}')">Editar</button>
+                    <button class="delete-btn" onclick="eliminar(${book.id})">Eliminar</button>
+                </div>
+            `;
+        });
+    });
+}
+
+function editar(id, titulo, autor, año) {
+    document.getElementById('title').value = titulo;
+    document.getElementById('author').value = autor;
+    document.getElementById('year').value = año;
+
+    editando = true;
+    idEditar = id;
+
+    document.getElementById('btn').innerText = "Actualizar libro";
+}
+
+function eliminar(id) {
+    if (confirm("¿Seguro que quieres eliminar este libro?")) {
+        fetch(`/books/delete/${id}`)
+        .then(() => {
+            location.reload();
+        });
+    }
+}
+
+// interceptar submit
+document.getElementById('formLibro').addEventListener('submit', function(e) {
+    if (editando) {
+        e.preventDefault();
+
+        const title = document.getElementById('title').value;
+        const author = document.getElementById('author').value;
+        const year = document.getElementById('year').value;
+
+        fetch(`/books/update/${idEditar}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: `title=${title}&author=${author}&year=${year}`
+        }).then(() => {
+            location.reload();
+        });
+    }
+});
+
+cargarLibros();
+</script>
+
+</body>
+</html>
